@@ -93,13 +93,15 @@ input[type=range]{flex:1;accent-color:var(--lamp)}
  <div id="choices"></div>
  <div class="row"><button id="again">▶ Play signal</button><button class="main" id="next">Next</button></div>
  <p class="note" id="score"></p>
+ <p class="note" id="weak"></p>
+ <button id="forget">Reset learning progress</button>
 </section>
 
 <section id="chart" hidden></section>
 
 <section id="compete" hidden>
  <div id="cSetup">
-  <p class="note">Three timed challenges with Danish sentences: read Morse, write Morse and listen to Morse. Fastest total time wins.</p>
+  <p class="note">Three timed challenges with Danish sentences: read Morse, write Morse and listen to Morse. Fastest total time wins. The first hint costs 10 s, and each one after that costs 5 s more for the rest of the match.</p>
   <div id="levels"></div>
   <label>Theme <select id="theme"></select></label>
   <p class="note" id="info"></p>
@@ -187,17 +189,31 @@ $('wipe').onclick=wipe;
 
 let hear=false,ans,done,streak=0,best=0,level=6;
 try{best=+localStorage.getItem('best')||0}catch{}
+/* Adaptive practice: each letter has a weight per mode. Misses raise it, correct answers lower it. */
+let mem={r:{},h:{}},due={r:[],h:[]},turn=0,sure=false;
+try{level=Math.max(6,+localStorage.getItem('level')||6);const m=JSON.parse(localStorage.getItem('mem'));if(m&&m.r&&m.h)mem=m}catch{}
+const mode=()=>hear?'h':'r';
+const stat=c=>mem[mode()][c]||(mem[mode()][c]={w:3,m:0,mix:''});
+const weight=c=>mem[mode()][c]?.w??3;
+function draw(pool){let x=Math.random()*pool.reduce((a,c)=>a+weight(c),0);for(const c of pool){x-=weight(c);if(x<=0)return c}return pool[pool.length-1]}
+function learn(ok,chosen){const e=stat(ans),q=due[mode()],i=q.findIndex(d=>d.c===ans);if(i>=0)q.splice(i,1);
+ if(ok)e.w=Math.max(.4,e.w*.6);else{e.w=Math.min(12,e.w+4);e.m++;e.mix=chosen;const o=stat(chosen);o.w=Math.min(12,o.w+1);q.push({c:ans,at:turn+3})}
+ try{localStorage.setItem('mem',JSON.stringify(mem))}catch{}}
+function weak(){const l=Object.entries(mem[mode()]).filter(([,e])=>e.m&&e.w>1.5).sort((a,b)=>b[1].w-a[1].w).slice(0,6).map(([c])=>c);
+ $('weak').textContent=l.length?`Practising extra: ${l.join(' · ')}`:'Letters you miss will come back more often.'}
 const order='ETAIMNSORKDUGWHVFLPJBXCYZQÆØÅ';
-function score(){$('score').textContent=`Streak ${streak} · Best ${best} · ${level} letters unlocked`}
-function question(){stop();done=false;const pool=[...order.slice(0,level)];const prev=ans;do ans=pool[Math.random()*pool.length|0];while(ans===prev);
- const opts=[ans];while(opts.length<4){const c=pool[Math.random()*pool.length|0];if(!opts.includes(c))opts.push(c)}opts.sort(()=>Math.random()-.5);
+function score(){weak();$('score').textContent=`Streak ${streak} · Best ${best} · ${level} letters unlocked`}
+function question(){stop();done=false;const pool=[...order.slice(0,level)];const prev=ans;turn++;const back=due[mode()].find(d=>d.at<=turn&&d.c!==prev);ans=back?back.c:draw(pool.filter(c=>c!==prev));
+ const opts=[ans],mix=mem[mode()][ans]?.mix;if(mix&&mix!==ans&&pool.includes(mix))opts.push(mix);while(opts.length<4){const c=pool[Math.random()*pool.length|0];if(!opts.includes(c))opts.push(c)}opts.sort(()=>Math.random()-.5);
  $('q').textContent=hear?'?':pretty(M[ans]);$('msg').textContent=hear?'Press Play signal, then pick the letter.':'Which letter is this?';
  const box=$('choices');box.textContent='';for(const c of opts){const b=document.createElement('button');b.textContent=c;b.onclick=()=>pick(b,c);box.append(b)}score()}
-function pick(b,c){if(done)return;done=true;const ok=c===ans;b.className=ok?'right':'wrong';[...$('choices').children].find(x=>x.textContent===ans).className='right';
- if(ok){streak++;if(streak>best){best=streak;try{localStorage.setItem('best',best)}catch{}}if(streak%5===0&&level<order.length){level=Math.min(level+3,order.length);$('msg').textContent='Correct. New letters unlocked!'}else $('msg').textContent='Correct!'}
+function pick(b,c){if(done)return;done=true;const ok=c===ans;learn(ok,c);b.className=ok?'right':'wrong';[...$('choices').children].find(x=>x.textContent===ans).className='right';
+ if(ok){streak++;if(streak>best){best=streak;try{localStorage.setItem('best',best)}catch{}}if(streak%5===0&&level<order.length){level=Math.min(level+3,order.length);try{localStorage.setItem('level',level)}catch{}$('msg').textContent='Correct. New letters unlocked!'}else $('msg').textContent='Correct!'}
  else{streak=0;$('msg').textContent=`It was ${ans}: ${pretty(M[ans])}`}
  $('q').textContent=`${ans} ${pretty(M[ans])}`;one(M[ans]);score()}
 $('next').onclick=question;
+$('forget').onclick=()=>{if(!sure){sure=true;$('forget').textContent='Tap again to reset';setTimeout(()=>{sure=false;$('forget').textContent='Reset learning progress'},3000);return}
+ sure=false;mem={r:{},h:{}};due={r:[],h:[]};level=6;streak=0;try{localStorage.removeItem('mem');localStorage.removeItem('level')}catch{}$('forget').textContent='Reset learning progress';question()};
 $('again').onclick=()=>one(M[ans]);
 for(const [id,h] of [['mRead',false],['mHear',true]])$(id).onclick=()=>{hear=h;$('mRead').setAttribute('aria-pressed',!h);$('mHear').setAttribute('aria-pressed',h);streak=0;question()};
 
@@ -256,11 +272,14 @@ LV.forEach((l,i)=>{const b=document.createElement('button');b.textContent=l[0];b
 for(const [k,v] of Object.entries(S))$('theme').add(new Option(v.name+(k===season()?' (in season)':''),k));
 $('theme').value=season();info();
 function view(v){for(const i of ['cSetup','cRun','cDone'])$(i).hidden=i!==v;document.querySelector('nav').hidden=v==='cRun'}
-$('start').onclick=()=>{const th=$('theme').value,list=[...S[th].s[lv]].sort(()=>Math.random()-.5);C={th,list,i:0,res:[]};view('cRun');ready()};
-function ready(){clearInterval(tick);stop();C.on=false;const t=TASK[C.i];C.text=C.list[C.i];C.pen=0;C.hints=0;C.errs=0;C.pos=0;C.buf='';
+$('start').onclick=()=>{const th=$('theme').value,list=[...S[th].s[lv]].sort(()=>Math.random()-.5);C={th,list,i:0,res:[],used:0};view('cRun');ready()};
+function ready(){clearInterval(tick);stop();C.on=false;const t=TASK[C.i];C.text=C.list[C.i];C.pen=0;C.hints=0;C.errs=0;C.pos=0;C.buf='';hintLabel();
  $('step').textContent=`Challenge ${C.i+1} of 3: ${t[1]}`;$('help').textContent=t[3];$('time').textContent='0,0 s';$('task').textContent='The sentence appears when the clock starts.';
  $('go').hidden=false;for(const i of ['ans','mbuf','pad','listen','hint'])$(i).hidden=true;$('ans').value=''}
 const elapsed=()=>performance.now()-C.t0+C.pen;
+const hintCost=()=>10+5*C.used;
+const hintLabel=()=>$('hint').textContent=`Hint (+${hintCost()} s)`;
+function charge(){C.pen+=hintCost()*1000;C.hints++;C.used++;hintLabel()}
 $('go').onclick=()=>{C.on=true;C.t0=performance.now();const k=TASK[C.i][0];$('go').hidden=true;
  tick=setInterval(()=>$('time').textContent=secs(elapsed()),100);
  if(k==='write'){$('mbuf').hidden=$('pad').hidden=$('hint').hidden=false;C.hinted=-1;audio();drawWrite()}
@@ -279,9 +298,9 @@ $('ans').oninput=()=>{if(!C||!C.on)return;const a=clean($('ans').value);if(a===C
  let n=0;while(n<a.length&&a[n]===C.text[n])n++;if(TASK[C.i][0]==='read')markRead(n);$('help').textContent=n===a.length?`${n} of ${C.text.length} characters correct.`:`Check your answer from character ${n+1}.`};
 $('ans').onpaste=$('ans').ondrop=e=>e.preventDefault();
 $('hint').onclick=()=>{if(!C.on)return;
- if(TASK[C.i][0]==='write'){const c=C.text.replace(/ /g,'')[C.pos];if(C.hinted!==C.pos){C.hinted=C.pos;C.pen+=10000;C.hints++}
+ if(TASK[C.i][0]==='write'){const c=C.text.replace(/ /g,'')[C.pos];if(C.hinted!==C.pos){C.hinted=C.pos;charge()}
   C.buf='';$('mbuf').textContent='';$('help').textContent=`Hint: ${c} is ${pretty(M[c])}`;return one(M[c])}const a=clean($('ans').value);let n=0;while(n<a.length&&a[n]===C.text[n])n++;
- let end=n+1;if(C.text[n]===' ')end++;C.pen+=10000;C.hints++;$('ans').value=C.text.slice(0,end);$('ans').oninput();$('ans').focus()};
+ let end=n+1;if(C.text[n]===' ')end++;charge();$('ans').value=C.text.slice(0,end);$('ans').oninput();$('ans').focus()};
 function drawWrite(){const t=$('task');t.textContent='';let n=0;for(const w of C.text.split(' ')){const e=document.createElement('span');e.className='w';for(const c of w){const l=document.createElement('span');l.textContent=c;if(n<C.pos)l.className='ok';if(n===C.pos)l.className='cur';n++;e.append(l)}t.append(e,' ')}
  t.querySelector('.cur')?.scrollIntoView({block:'nearest'});$('mbuf').textContent=pretty(C.buf)}
 document.querySelectorAll('#pad [data-s]').forEach(b=>b.onclick=()=>{if(!C.on||C.buf.length>6)return;C.buf+=b.dataset.s;$('mbuf').textContent=pretty(C.buf);one(b.dataset.s)});
@@ -295,7 +314,7 @@ function result(){const total=C.res.reduce((a,r)=>a+r.ms,0),old=readBest(),rec=!
  const h=C.res.reduce((a,r)=>a+r.hints,0),e=C.res.reduce((a,r)=>a+r.errs,0);
  $('total').textContent=secs(total);$('rank').textContent=rec?'New personal best!':`Your best is still ${secs(old)}.`;
  const msg=[`${S[C.th].name.split(' ')[0]} Jeg har klaret Morse Lamp på ${secs(total)}!`,`Niveau: ${LV[lv][1]} · Tema: ${S[C.th].name.split(' ')[1]}`,
-  ...C.res.map((r,i)=>`${TASK[i][2]}: ${secs(r.ms)}`),`Hints: ${h} · Fejl: ${e}`,'Kan du slå mig? 😎',...(location.protocol.startsWith('http')?[location.href.split('#')[0]]:[])].join('\n');
+  ...C.res.map((r,i)=>`${TASK[i][2]}: ${secs(r.ms)}`),`Hints: ${h} (+${h*10+5*h*(h-1)/2} s) · Fejl: ${e}`,'Kan du slå mig? 😎',...(location.protocol.startsWith('http')?[location.href.split('#')[0]]:[])].join('\n');
  $('brag').textContent=msg;$('sms').href='sms:?&body='+encodeURIComponent(msg);
  $('mail').href='mailto:?subject='+encodeURIComponent('Kan du slå min tid i morse?')+'&body='+encodeURIComponent(msg);
  $('cbrag').textContent='Copy text';view('cDone')}
