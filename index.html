@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Morse Lamp</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;600&family=DM+Mono:wght@500&display=swap">
+<style>
+/* Layout: one phone column, signal lamp on top, morse output above input, tabs for practice */
+:root{--bg:#e8eef0;--panel:#fff;--fg:#122a33;--mute:#506a73;--line:#c5d3d8;--brass:#8a5a00;--lamp:#ffc233;--ink:#122a33;--good:#17703f;--bad:#b3261e;
+--display:'Bricolage Grotesque',system-ui,sans-serif;--body:'DM Sans',system-ui,sans-serif;--mono:'DM Mono',ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1b22;--panel:#132a33;--fg:#e7f1f3;--mute:#93adb6;--line:#27454f;--brass:#ffc233;--good:#6fdc9b;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1b22;--panel:#132a33;--fg:#e7f1f3;--mute:#93adb6;--line:#27454f;--brass:#ffc233;--good:#6fdc9b;--bad:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 var(--body)}
+main{max-width:520px;margin:auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+header{display:flex;align-items:center;gap:14px}
+h1{font:800 2rem/1 var(--display);margin:0}
+header p{margin:4px 0 0;color:var(--mute);font-size:.9rem}
+#lamp{flex:none;width:56px;height:56px;border-radius:50%;border:4px solid var(--line);background:var(--panel)}
+#lamp.on{background:var(--lamp);box-shadow:0 0 32px 10px var(--lamp)}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}nav [data-t=compete]{grid-column:span 2;border-color:var(--brass)}
+#cRun,#cDone,#cSetup{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+#levels{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#levels button{padding:11px 2px}
+select,#ans{width:100%;min-width:0;font:1.05rem var(--body);color:var(--fg);background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:12px}
+#time{font:500 2.4rem var(--mono);text-align:center;font-variant-numeric:tabular-nums}
+#task{max-height:34vh;overflow:auto;font:500 1.25rem/1.9 var(--mono);overflow-wrap:anywhere}
+#task .w{display:inline-block;margin-right:1.4em}#task .l{display:inline-block;margin-right:.7em;white-space:nowrap}
+#task .ok{color:var(--good)}#task .cur{background:var(--lamp);color:var(--ink);border-radius:4px;padding:0 3px}
+.sp{display:flex;align-items:center;gap:8px;font:500 .75rem/2 var(--mono);color:var(--brass)}
+#task .word{display:flex;flex-wrap:wrap;gap:6px}
+#task .tile{border:2px solid var(--line);border-radius:8px;padding:2px 9px;background:var(--bg);white-space:nowrap;text-align:center;line-height:1.5}
+#task .tile small{display:block;font:600 .85rem var(--body);min-height:1.3em}
+#task .tile.ok{border-color:var(--good)}#task .tile.cur{border-color:var(--lamp);background:var(--lamp);color:var(--ink);padding:2px 9px}
+#pad{display:grid;grid-template-columns:1fr 1fr;gap:8px}#pad button{font-size:1.4rem;padding:18px;user-select:none;-webkit-user-select:none}
+#brag{white-space:pre-wrap;user-select:all;-webkit-user-select:all;overflow-wrap:anywhere}
+a.btn{text-align:center;text-decoration:none;font-weight:600;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 8px}
+button{font:600 .95rem var(--body);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 8px;cursor:pointer;touch-action:manipulation}
+button[aria-pressed="true"],button.main{background:var(--lamp);border-color:var(--lamp);color:var(--ink)}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+section{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+#out{min-height:170px;max-height:40vh;overflow:auto;display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px}
+.ch{display:grid;justify-items:center;gap:2px;padding:6px 8px;min-width:40px;border-radius:8px;border:1px solid var(--line)}
+.ch b{font:800 1.1rem var(--display)}
+.ch span{font:500 1.15rem var(--mono);color:var(--brass);letter-spacing:.08em}
+.ch.now{background:var(--lamp);color:var(--ink)}.ch.now span{color:var(--ink)}
+.gap{flex-basis:100%;display:flex;align-items:center;gap:8px;font:500 .75rem var(--mono);font-style:normal;color:var(--brass)}
+.gap::before,.gap::after,.sp::before,.sp::after{content:"";flex:1;border-top:2px dashed var(--brass)}.gap::before,.gap::after{opacity:.7}
+textarea{width:100%;font:1.15rem var(--body);color:var(--fg);background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:12px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+label{color:var(--mute);font-size:.85rem;display:flex;gap:10px;align-items:center}
+input[type=range]{flex:1;accent-color:var(--lamp)}
+.note{color:var(--mute);font-size:.9rem;margin:0}
+#key{height:170px;border-radius:24px;font:800 1.6rem var(--display);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#key.on{background:var(--lamp);color:var(--ink);transform:scale(.97)}
+.big{font:800 3.2rem/1.2 var(--display);text-align:center;min-height:4rem;overflow-wrap:anywhere}
+.mono{font:500 1.8rem var(--mono);text-align:center;min-height:2.6rem;color:var(--brass);letter-spacing:.15em}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}#choices button{font:800 1.5rem var(--display);padding:16px}
+#choices .right{border:3px solid var(--good);color:var(--good)}#choices .wrong{border:3px solid var(--bad);color:var(--bad)}
+#chart{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}
+#chart button{display:grid;gap:2px}#chart span{font-family:var(--mono);color:var(--brass)}
+</style>
+<style>body{margin:0}[hidden]{display:none!important}main{padding-top:max(20px,env(safe-area-inset-top,0px))}</style>
+</head>
+<body>
+<noscript><p>JavaScript is off here. Open this page in a web browser.</p></noscript>
+<main>
+<header><div id="lamp" aria-hidden="true"></div><div><h1>Morse Lamp</h1><p>Type it, hear it, tap it, learn it.</p></div></header>
+<nav><button data-t="translate" aria-pressed="true">Translate</button><button data-t="tap">Tap</button><button data-t="game">Game</button><button data-t="chart">Chart</button><button data-t="compete">🏆 Compete</button></nav>
+
+<section id="translate">
+ <div id="out" class="box" aria-label="Morse code"></div>
+ <textarea id="in" rows="3" aria-label="Your message" placeholder="Type your message here">Hello world</textarea>
+ <div class="row"><button class="main" id="play">▶ Play</button><button id="copy">Copy Morse</button><button id="clear">Clear</button></div>
+ <label>Speed <input id="speed" type="range" min="5" max="25" value="12"><output id="wpm">12 wpm</output></label>
+ <p class="note" id="fact"></p>
+</section>
+
+<section id="tap" hidden>
+ <div class="box"><div class="mono" id="buf"></div><div class="big" id="decoded"></div></div>
+ <button id="key">Press here</button>
+ <p class="note">Short press makes a dot, long press makes a dash. Pause to finish a letter, pause longer for a space. Try SOS: ··· ––– ···</p>
+ <button id="wipe">Start over</button>
+</section>
+
+<section id="game" hidden>
+ <div class="row"><button id="mRead" aria-pressed="true">Read it</button><button id="mHear" aria-pressed="false">Hear it</button></div>
+ <div class="box"><div class="big" id="q"></div><p class="note" id="msg" aria-live="polite" style="text-align:center"></p></div>
+ <div id="choices"></div>
+ <div class="row"><button id="again">▶ Play signal</button><button class="main" id="next">Next</button></div>
+ <p class="note" id="score"></p>
+</section>
+
+<section id="chart" hidden></section>
+
+<section id="compete" hidden>
+ <div id="cSetup">
+  <p class="note">Three timed challenges with Danish sentences: read Morse, write Morse and listen to Morse. Fastest total time wins.</p>
+  <div id="levels"></div>
+  <label>Theme <select id="theme"></select></label>
+  <p class="note" id="info"></p>
+  <button class="main" id="start">Start the match</button>
+ </div>
+ <div id="cRun" hidden>
+  <p class="note" id="step"></p>
+  <div id="time">0.0 s</div>
+  <div class="box" id="task"></div>
+  <p class="note" id="help" aria-live="polite"></p>
+  <button class="main" id="go">Start the clock</button>
+  <input id="ans" aria-label="Your answer in Danish" placeholder="Skriv sætningen her" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" hidden>
+  <div class="mono" id="mbuf" hidden></div>
+  <div id="pad" hidden><button data-s=".">• dot</button><button data-s="-">− dash</button><button id="del">⌫ Delete</button><button class="main" id="okl">✓ Letter done</button></div>
+  <div class="row"><button id="listen" hidden>▶ Play sentence</button><button id="hint" hidden>Hint (+10 s)</button><button id="quit">Quit</button></div>
+ </div>
+ <div id="cDone" hidden>
+  <div class="box"><div class="big" id="total"></div><p class="note" id="rank" style="text-align:center"></p></div>
+  <div class="box" id="brag"></div>
+  <div class="row"><a class="btn" id="sms">Send SMS</a><a class="btn" id="mail">Send email</a><button class="main" id="cbrag">Copy text</button></div>
+  <p class="note" id="shareNote">If the SMS or email button does nothing, tap Copy text and paste it into your message.</p>
+  <button id="rematch">New match</button>
+ </div>
+</section>
+</main>
+<script>
+const M={A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..','Æ':'.-.-','Ø':'---.','Å':'.--.-',
+0:'-----',1:'.----',2:'..---',3:'...--',4:'....-',5:'.....',6:'-....',7:'--...',8:'---..',9:'----.',
+'.':'.-.-.-',',':'--..--','?':'..--..',"'":'.----.','!':'-.-.--','/':'-..-.','(':'-.--.',')':'-.--.-','&':'.-...',':':'---...',';':'-.-.-.','=':'-...-','+':'.-.-.','-':'-....-','_':'..--.-','"':'.-..-.','$':'...-..-','@':'.--.-.'};
+const R=Object.fromEntries(Object.entries(M).map(([k,v])=>[v,k]));
+const $=id=>document.getElementById(id), pretty=c=>[...c].map(s=>s==='.'?'•':'−').join('\u2009');
+const unit=()=>1200/+$('speed').value;
+let ac,gain,run=0;
+function audio(){if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();const o=ac.createOscillator();gain=ac.createGain();gain.gain.value=0;o.frequency.value=620;o.connect(gain).connect(ac.destination);o.start()}if(ac.state!=='running')ac.resume()}
+function signal(on){$('lamp').classList.toggle('on',on);if(gain)gain.gain.setTargetAtTime(on?.2:0,ac.currentTime,.005)}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function stop(){run++;signal(false);$('play').textContent='▶ Play';document.querySelectorAll('.now').forEach(e=>e.classList.remove('now'))}
+async function send(code,id){for(const s of code){if(id!==run)return;signal(true);await wait(unit()*(s==='-'?3:1));if(id!==run)return;signal(false);await wait(unit())}}
+function one(code){stop();audio();send(code,run)}
+
+function render(){stop();const o=$('out');o.textContent='';const t=$('in').value;
+ if(!t){o.innerHTML='<p class="note">Your Morse code appears here.</p>';return}
+ for(const c of t.trim().replace(/\s+/g,' ')){if(c===' '){const g=document.createElement('i');g.className='gap';g.textContent='space';o.append(g);continue}
+  const u=c.toUpperCase(),code=M[u],d=document.createElement('div');d.className='ch';d.dataset.code=code||'';
+  const b=document.createElement('b'),s=document.createElement('span');b.textContent=u;s.textContent=code?pretty(code):'no code';d.append(b,s);d.onclick=()=>code&&one(code);o.append(d)}}
+$('in').oninput=render;
+$('clear').onclick=()=>{$('in').value='';render()};
+$('play').onclick=async()=>{if($('play').textContent!=='▶ Play')return stop();stop();audio();const id=run;$('play').textContent='■ Stop';
+ for(const e of [...$('out').children]){if(id!==run)return;if(e.className==='gap'){await wait(unit()*4);continue}if(!e.dataset.code)continue;
+  e.classList.add('now');e.scrollIntoView({block:'nearest'});await send(e.dataset.code,id);await wait(unit()*2);e.classList.remove('now')}
+ if(id===run)stop()};
+$('copy').onclick=()=>{const t=$('in').value.trim().toUpperCase().split(/\s+/).map(w=>[...w].map(c=>M[c]).filter(Boolean).join(' ')).join(' / ');
+ const done=x=>{$('copy').textContent=x;setTimeout(()=>$('copy').textContent='Copy Morse',1500)};
+ const fail=()=>{$('fact').textContent=t;getSelection().selectAllChildren($('fact'));done('Select below')};
+ navigator.clipboard?navigator.clipboard.writeText(t).then(()=>done('Copied'),fail):fail()};
+$('speed').oninput=()=>$('wpm').textContent=$('speed').value+' wpm';
+const facts=['E is a single dot because it is the most common letter in English.','SOS was chosen because ··· ––– ··· is easy to recognise. It does not stand for words.','A dash lasts as long as three dots.','The gap between words lasts as long as seven dots.','Æ, Ø and Å have their own codes. Try typing them.','Tap any letter tile to hear it on its own.'];
+$('fact').textContent=facts[Math.random()*facts.length|0];
+
+let buf='',down=0,t1,t2;
+function press(e){e.preventDefault();if(down)return;stop();audio();clearTimeout(t1);clearTimeout(t2);down=performance.now();signal(true);$('key').classList.add('on')}
+function release(){if(!down)return;const long=performance.now()-down>220;down=0;signal(false);$('key').classList.remove('on');buf+=long?'-':'.';$('buf').textContent=pretty(buf);
+ t1=setTimeout(()=>{$('decoded').textContent+=R[buf]||'¤';buf='';$('buf').textContent=''},700);
+ t2=setTimeout(()=>$('decoded').textContent+=' ',1900)}
+const k=$('key');k.onpointerdown=e=>{k.setPointerCapture(e.pointerId);press(e)};k.onpointerup=k.onpointercancel=release;k.oncontextmenu=e=>e.preventDefault();
+k.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat)press(e)};k.onkeyup=release;
+function wipe(){clearTimeout(t1);clearTimeout(t2);buf='';$('buf').textContent='';$('decoded').textContent=''}
+$('wipe').onclick=wipe;
+
+let hear=false,ans,done,streak=0,best=0,level=6;
+try{best=+localStorage.getItem('best')||0}catch{}
+const order='ETAIMNSORKDUGWHVFLPJBXCYZQÆØÅ';
+function score(){$('score').textContent=`Streak ${streak} · Best ${best} · ${level} letters unlocked`}
+function question(){stop();done=false;const pool=[...order.slice(0,level)];const prev=ans;do ans=pool[Math.random()*pool.length|0];while(ans===prev);
+ const opts=[ans];while(opts.length<4){const c=pool[Math.random()*pool.length|0];if(!opts.includes(c))opts.push(c)}opts.sort(()=>Math.random()-.5);
+ $('q').textContent=hear?'?':pretty(M[ans]);$('msg').textContent=hear?'Press Play signal, then pick the letter.':'Which letter is this?';
+ const box=$('choices');box.textContent='';for(const c of opts){const b=document.createElement('button');b.textContent=c;b.onclick=()=>pick(b,c);box.append(b)}score()}
+function pick(b,c){if(done)return;done=true;const ok=c===ans;b.className=ok?'right':'wrong';[...$('choices').children].find(x=>x.textContent===ans).className='right';
+ if(ok){streak++;if(streak>best){best=streak;try{localStorage.setItem('best',best)}catch{}}if(streak%5===0&&level<order.length){level=Math.min(level+3,order.length);$('msg').textContent='Correct. New letters unlocked!'}else $('msg').textContent='Correct!'}
+ else{streak=0;$('msg').textContent=`It was ${ans}: ${pretty(M[ans])}`}
+ $('q').textContent=`${ans} ${pretty(M[ans])}`;one(M[ans]);score()}
+$('next').onclick=question;
+$('again').onclick=()=>one(M[ans]);
+for(const [id,h] of [['mRead',false],['mHear',true]])$(id).onclick=()=>{hear=h;$('mRead').setAttribute('aria-pressed',!h);$('mHear').setAttribute('aria-pressed',h);streak=0;question()};
+
+for(const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅ0123456789.,?\'!/()&:;=+-_"$@'){const b=document.createElement('button'),x=document.createElement('b'),s=document.createElement('span');x.textContent=c;s.textContent=pretty(M[c]);b.append(x,s);b.onclick=()=>one(M[c]);$('chart').append(b)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{wipe();document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed',x===b));for(const s of document.querySelectorAll('section'))s.hidden=s.id!==b.dataset.t;stop();if(b.dataset.t==='game')question()});
+/* Competitive mode */
+const S={
+jul:{name:'🎄 Jul',s:[
+['GOD JUL','VARM GLØGG','RØD NISSE','SØDE ÆBLER','HVID SNE'],
+['NISSEN SPISER GRØD','TRÆET ER PYNTET','VI BAGER KLEJNER','SNEEN FALDER STILLE','HVOR ER MANDLEN'],
+['VI DANSER OM JULETRÆET HELE AFTENEN','NISSEN HAR GEMT GAVEN PÅ LOFTET','FARMOR LAVER DEN BEDSTE RISALAMANDE','JULEMANDEN HAR TRAVLT MED ALLE PAKKERNE','HUSK AT TÆNDE FOR KALENDERLYSET I DAG'],
+['JULEAFTEN SPISER VI FLÆSKESTEG MED RØDKÅL OG BRUNE KARTOFLER FØR GAVERNE','DEN LILLE NISSE LISTEDE NED AD TRAPPEN FOR AT FINDE SIN SKÅL MED GRØD','NÅR SNEEN DÆKKER BYEN HYGGER VI OS MED ÆBLESKIVER OG VARM GLØGG INDENFOR','ONKEL FANDT MANDLEN MEN GEMTE DEN I KINDEN INDTIL ALLE HAVDE SPIST OP']]},
+nytaar:{name:'🎆 Nytår',s:[
+['GODT NYTÅR','HØJE HOP','FLOT RAKET'],
+['VI SPISER KRANSEKAGE','KLOKKEN SLÅR TOLV','HOP IND I ÅRET'],
+['DRONNINGERUNDEN ER SLUT OG KONGEN TALER NU','HUSK BRILLERNE NÅR DU FYRER RAKETTER AF','VI HOPPER NED FRA SOFAEN VED MIDNAT'],
+['NÅR RÅDHUSKLOKKERNE RINGER HOPPER VI IND I DET NYE ÅR MED KRANSEKAGE I HÅNDEN','NABOEN HAR KØBT SÅ MANGE RAKETTER AT HELE VEJEN LYSER OP TIL LANGT UD PÅ NATTEN','I ÅR LOVER JEG AT LÆRE MORSE SÅ GODT AT INGEN KAN SLÅ MIN TID']]},
+fastelavn:{name:'🎭 Fastelavn',s:[
+['SLÅ KATTEN','SØD BOLLE','FIN MASKE'],
+['TØNDEN GÅR I STYKKER','JEG ER KATTEKONGE','BOLLER MED CREME'],
+['LILLEBROR ER KLÆDT UD SOM EN FARLIG PIRAT','VI SLÅR PÅ TØNDEN TIL SLIKKET VÆLTER UD','BAGEREN HAR SOLGT ALLE SINE FASTELAVNSBOLLER I DAG'],
+['DA TØNDEN ENDELIG GIK I STYKKER VÆLTEDE DET UD MED SLIK OG APPELSINER PÅ GULVET','HELE KLASSEN VAR KLÆDT UD MEN INGEN KUNNE GÆTTE HVEM DER GEMTE SIG BAG BJØRNEN','BAGEREN LOVEDE EN KÆMPE BOLLE TIL DEN DER KUNNE SLÅ BUNDEN UD AF TØNDEN']]},
+paaske:{name:'🐣 Påske',s:[
+['GOD PÅSKE','GULE ÆG','SØD HARE'],
+['HAREN GEMMER ÆG','VI KLIPPER GÆKKEBREVE','LAMMET SPRINGER GLADT'],
+['BØRNENE LEDER EFTER CHOKOLADEÆG I HELE HAVEN','GÆT HVEM DER HAR SENDT DIG ET GÆKKEBREV','VI HOLDER LANG PÅSKEFROKOST MED SILD OG SNAPS'],
+['PÅSKEHAREN HAR GEMT ÆG BAG BUSKENE MEN HUNDEN FANDT DEM FØR BØRNENE STOD OP','HVIS DU IKKE KAN GÆTTE HVEM BREVET ER FRA SKYLDER DU MIG ET STORT PÅSKEÆG','SOLEN SKINNER PÅ VINTERGÆKKERNE MENS VI DÆKKER BORD TIL FROKOST UDE PÅ TERRASSEN']]},
+sommer:{name:'☀️ Sommer',s:[
+['KOLD IS','VARM SOL','BLÅT HAV'],
+['VI BADER I HAVET','JORDBÆR MED FLØDE','SOLEN SKINNER LÆNGE'],
+['VI KØBER STORE VAFFELIS NEDE PÅ HAVNEN','SANKTHANSBÅLET LYSER OP OVER HELE STRANDEN','FERIEN I SOMMERHUSET ER ÅRETS BEDSTE UGE'],
+['NÅR SOLEN ENDELIG TITTER FREM PAKKER HELE DANMARK BILEN OG KØRER MOD VESTERHAVET','VI SPISTE KOLDSKÅL MED KAMMERJUNKERE I HAVEN MENS MYGGENE HOLDT FEST OMKRING OS','FAR PÅSTÅR AT VANDET ER DEJLIGT MEN HANS LÆBER ER BLEVET HELT BLÅ AF KULDE']]},
+efteraar:{name:'🍂 Efterår',s:[
+['GULE BLADE','VÅD SKOV','MODNE ÆBLER'],
+['BLADENE FALDER NED','VI SAMLER KASTANJER','REGNEN TROMMER BLØDT'],
+['VI PLUKKER SVAMPE I DEN VÅDE SKOV','STORMEN HAR VÆLTET CYKLERNE UDE I GÅRDEN','NU ER DET TID TIL STEARINLYS OG SUPPE'],
+['VINDEN RUSKER I TRÆERNE MENS VI SIDDER INDENFOR MED TÆPPER OG VARM KAKAO','I EFTERÅRSFERIEN GIK VI LANGE TURE I SKOVEN OG FYLDTE LOMMERNE MED KASTANJER','REGNEN STOD NED I STÆNGER OG PARAPLYEN FLØJ AF STED NED AD HOVEDGADEN']]},
+halloween:{name:'🎃 Halloween',s:[
+['STORT GRÆSKAR','SORT KAT','FRÆK HEKS'],
+['SPØGELSET SIGER BØH','SLIK ELLER BALLADE','HEKSEN FLYVER LAVT'],
+['VI SKÆRER ET UHYGGELIGT ANSIGT I GRÆSKARRET','DER BOR EN FLAGERMUS OPPE PÅ LOFTET','SKELETTET RASLER NÅR DØREN ÅBNER SIG LANGSOMT'],
+['DA KLOKKEN SLOG TOLV KNIRKEDE DET PÅ TRAPPEN OG ALLE LYSENE GIK UD PÅ EN GANG','BØRNENE GIK FRA DØR TIL DØR OG KOM HJEM MED POSERNE FULDE AF SLIK','HEKSEN RØRTE RUNDT I SIN GRYDE OG HVISKEDE AT SUPPEN MANGLEDE EN FRØ MERE']]}
+};
+function season(d=new Date()){const x=(d.getMonth()+1)*100+d.getDate();
+ if(x>=1227||x<=106)return 'nytaar';if(x>1105)return 'jul';if(x>=1008)return 'halloween';if(x>=901)return 'efteraar';if(x>=601)return 'sommer';
+ if(x>=315&&x<=430)return 'paaske';if(x<315)return 'fastelavn';return 'sommer'}
+const LV=[['Easy','Let','2 words'],['Medium','Mellem','3–4 words'],['Hard','Svær','5–8 words'],['Ultra','Ultra','11 words or more']];
+const TASK=[['read','Read','Aflæsning','Read the Morse and type the sentence in Danish.'],['write','Write','Sending','Enter the Morse one letter at a time. Spaces are skipped for you. A wrong letter costs 2 s.'],['hear','Listen','Aflytning','Play the signal as often as you like and type what you hear. The lamp flashes too.']];
+let lv=0,C=null,tick;
+const secs=ms=>(ms/1000).toFixed(1).replace('.',',')+' s';
+const clean=t=>t.toUpperCase().replace(/[^A-ZÆØÅ0-9]+/g,' ').trim();
+const bestKey=()=>`pb-${lv}`;
+const readBest=()=>{try{return +localStorage.getItem(bestKey())||0}catch{return 0}};
+function info(){const b=readBest();$('info').textContent=`${LV[lv][0]}: ${LV[lv][2]} per sentence. `+(b?`Your best: ${secs(b)}.`:'No best time yet.')}
+LV.forEach((l,i)=>{const b=document.createElement('button');b.textContent=l[0];b.setAttribute('aria-pressed',!i);b.onclick=()=>{lv=i;[...$('levels').children].forEach((x,j)=>x.setAttribute('aria-pressed',i===j));info()};$('levels').append(b)});
+for(const [k,v] of Object.entries(S))$('theme').add(new Option(v.name+(k===season()?' (in season)':''),k));
+$('theme').value=season();info();
+function view(v){for(const i of ['cSetup','cRun','cDone'])$(i).hidden=i!==v;document.querySelector('nav').hidden=v==='cRun'}
+$('start').onclick=()=>{const th=$('theme').value,list=[...S[th].s[lv]].sort(()=>Math.random()-.5);C={th,list,i:0,res:[]};view('cRun');ready()};
+function ready(){clearInterval(tick);stop();C.on=false;const t=TASK[C.i];C.text=C.list[C.i];C.pen=0;C.hints=0;C.errs=0;C.pos=0;C.buf='';
+ $('step').textContent=`Challenge ${C.i+1} of 3: ${t[1]}`;$('help').textContent=t[3];$('time').textContent='0,0 s';$('task').textContent='The sentence appears when the clock starts.';
+ $('go').hidden=false;for(const i of ['ans','mbuf','pad','listen','hint'])$(i).hidden=true;$('ans').value=''}
+const elapsed=()=>performance.now()-C.t0+C.pen;
+$('go').onclick=()=>{C.on=true;C.t0=performance.now();const k=TASK[C.i][0];$('go').hidden=true;
+ tick=setInterval(()=>$('time').textContent=secs(elapsed()),100);
+ if(k==='write'){$('mbuf').hidden=$('pad').hidden=$('hint').hidden=false;C.hinted=-1;audio();drawWrite()}
+ else{$('ans').hidden=$('hint').hidden=false;$('listen').hidden=k!=='hear';
+  if(k==='read')drawRead();else{$('task').textContent='🔊 Listen carefully.';playText()}
+  $('ans').focus()}};
+function drawRead(){const t=$('task');t.textContent='';C.text.split(' ').forEach((w,i)=>{
+  if(i){const g=document.createElement('div');g.className='sp';g.textContent='space';t.append(g)}
+  const e=document.createElement('div');e.className='word';for(const c of w){const l=document.createElement('span'),x=document.createElement('small');l.className='tile';l.dataset.c=c;l.append(pretty(M[c]),x);e.append(l)}t.append(e)});markRead(0)}
+function markRead(n){const done=C.text.slice(0,n).replace(/ /g,'').length;
+ $('task').querySelectorAll('.tile').forEach((l,i)=>{l.className='tile'+(i<done?' ok':i===done?' cur':'');l.querySelector('small').textContent=i<done?l.dataset.c:''});
+ const c=$('task').querySelector('.cur');if(c){const t=$('task'),d=c.getBoundingClientRect().top-t.getBoundingClientRect().top;if(d<0||d>t.clientHeight-c.offsetHeight)t.scrollTop+=d-8}}
+async function playText(){stop();audio();const id=run;for(const w of C.text.split(' ')){for(const c of w){await send(M[c],id);await wait(unit()*2);if(id!==run)return}await wait(unit()*4)}}
+$('listen').onclick=playText;
+$('ans').oninput=()=>{if(!C||!C.on)return;const a=clean($('ans').value);if(a===C.text)return finish();
+ let n=0;while(n<a.length&&a[n]===C.text[n])n++;if(TASK[C.i][0]==='read')markRead(n);$('help').textContent=n===a.length?`${n} of ${C.text.length} characters correct.`:`Check your answer from character ${n+1}.`};
+$('ans').onpaste=$('ans').ondrop=e=>e.preventDefault();
+$('hint').onclick=()=>{if(!C.on)return;
+ if(TASK[C.i][0]==='write'){const c=C.text.replace(/ /g,'')[C.pos];if(C.hinted!==C.pos){C.hinted=C.pos;C.pen+=10000;C.hints++}
+  C.buf='';$('mbuf').textContent='';$('help').textContent=`Hint: ${c} is ${pretty(M[c])}`;return one(M[c])}const a=clean($('ans').value);let n=0;while(n<a.length&&a[n]===C.text[n])n++;
+ let end=n+1;if(C.text[n]===' ')end++;C.pen+=10000;C.hints++;$('ans').value=C.text.slice(0,end);$('ans').oninput();$('ans').focus()};
+function drawWrite(){const t=$('task');t.textContent='';let n=0;for(const w of C.text.split(' ')){const e=document.createElement('span');e.className='w';for(const c of w){const l=document.createElement('span');l.textContent=c;if(n<C.pos)l.className='ok';if(n===C.pos)l.className='cur';n++;e.append(l)}t.append(e,' ')}
+ t.querySelector('.cur')?.scrollIntoView({block:'nearest'});$('mbuf').textContent=pretty(C.buf)}
+document.querySelectorAll('#pad [data-s]').forEach(b=>b.onclick=()=>{if(!C.on||C.buf.length>6)return;C.buf+=b.dataset.s;$('mbuf').textContent=pretty(C.buf);one(b.dataset.s)});
+$('del').onclick=()=>{C.buf=C.buf.slice(0,-1);$('mbuf').textContent=pretty(C.buf)};
+$('okl').onclick=()=>{if(!C.on||!C.buf)return;const letters=C.text.replace(/ /g,'');
+ if(C.buf===M[letters[C.pos]]){C.pos++;$('help').textContent='Correct.'}else{C.pen+=2000;C.errs++;$('help').textContent=`Not ${letters[C.pos]}. Try again (+2 s).`}
+ C.buf='';if(C.pos===letters.length)return finish();drawWrite()};
+function finish(){C.on=false;clearInterval(tick);stop();C.res.push({ms:elapsed(),hints:C.hints,errs:C.errs});C.i++;$('ans').blur();
+ if(C.i<3){const last=C.res[C.i-1].ms;ready();$('help').textContent=`Done in ${secs(last)}. Next: ${TASK[C.i][3]}`}else result()}
+function result(){const total=C.res.reduce((a,r)=>a+r.ms,0),old=readBest(),rec=!old||total<old;if(rec)try{localStorage.setItem(bestKey(),total)}catch{}
+ const h=C.res.reduce((a,r)=>a+r.hints,0),e=C.res.reduce((a,r)=>a+r.errs,0);
+ $('total').textContent=secs(total);$('rank').textContent=rec?'New personal best!':`Your best is still ${secs(old)}.`;
+ const msg=[`${S[C.th].name.split(' ')[0]} Jeg har klaret Morse Lamp på ${secs(total)}!`,`Niveau: ${LV[lv][1]} · Tema: ${S[C.th].name.split(' ')[1]}`,
+  ...C.res.map((r,i)=>`${TASK[i][2]}: ${secs(r.ms)}`),`Hints: ${h} · Fejl: ${e}`,'Kan du slå mig? 😎',...(location.protocol.startsWith('http')?[location.href.split('#')[0]]:[])].join('\n');
+ $('brag').textContent=msg;$('sms').href='sms:?&body='+encodeURIComponent(msg);
+ $('mail').href='mailto:?subject='+encodeURIComponent('Kan du slå min tid i morse?')+'&body='+encodeURIComponent(msg);
+ $('cbrag').textContent='Copy text';view('cDone')}
+$('cbrag').onclick=()=>{const fail=()=>{getSelection().selectAllChildren($('brag'));$('cbrag').textContent='Selected, now copy'};
+ navigator.clipboard?navigator.clipboard.writeText($('brag').textContent).then(()=>$('cbrag').textContent='Copied',fail):fail()};
+function leave(){clearInterval(tick);if(C)C.on=false;stop();view('cSetup');info()}
+$('quit').onclick=$('rematch').onclick=leave;
+render();
+</script>
+
+</body>
+</html>
