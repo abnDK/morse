@@ -33,6 +33,12 @@ select,#ans{width:100%;min-width:0;font:1.05rem var(--body);color:var(--fg);back
 #task .tile{border:2px solid var(--line);border-radius:8px;padding:2px 9px;background:var(--bg);white-space:nowrap;text-align:center;line-height:1.5}
 #task .tile small{display:block;font:600 .85rem var(--body);min-height:1.3em}
 #task .tile.ok{border-color:var(--good)}#task .tile.cur{border-color:var(--lamp);background:var(--lamp);color:var(--ink);padding:2px 9px}
+#more,#dmNames{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}#more{grid-template-columns:repeat(2,minmax(0,1fr))}#more:empty{display:none}button:disabled{opacity:.4}
+#names input,#more input{flex:1;width:100%;min-width:0;font:1.05rem var(--body);color:var(--fg);background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:12px}
+#who{font:800 1.5rem var(--display);text-align:center;background:var(--lamp);color:var(--ink);border-radius:12px;padding:8px;overflow-wrap:anywhere}
+#cmp table{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}#cmp th,#cmp td{padding:7px 2px;text-align:right;overflow-wrap:anywhere;border-bottom:1px solid var(--line)}
+#cmp th:first-child,#cmp td:first-child{text-align:left}#cmp .win{color:var(--good);font-weight:600}
+#pdm{flex-basis:100%}#dmBox{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}#cmp table.dm th:first-child{width:40%}#cmp table.dm th:last-child{width:11%}#cmp table.dm{font-size:.9rem}
 #pad{display:grid;grid-template-columns:1fr 1fr;gap:8px}#pad button{font-size:1.4rem;padding:18px;user-select:none;-webkit-user-select:none}
 #brag{white-space:pre-wrap;user-select:all;-webkit-user-select:all;overflow-wrap:anywhere}
 a.btn{text-align:center;text-decoration:none;font-weight:600;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 8px}
@@ -74,7 +80,7 @@ input[type=range]{flex:1;accent-color:var(--lamp)}
  <div class="row"><button id="toMorse" aria-pressed="true">Text → Morse</button><button id="toText" aria-pressed="false">Morse → Text</button></div>
  <div id="out" class="box" aria-label="Translation"></div>
  <div id="plain" class="box" aria-live="polite" style="font:800 1.4rem var(--display);white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all" hidden></div>
- <textarea id="in" rows="3" aria-label="Your message" placeholder="Type your message here">Beep beep bop!</textarea>
+ <textarea id="in" rows="3" aria-label="Your message" placeholder="Type your message here">Hello world</textarea>
  <div class="row"><button class="main" id="play">▶ Play</button><button id="copy">Copy Morse</button><button id="clear">Clear</button></div>
  <label>Speed <input id="speed" type="range" min="5" max="25" value="12"><output id="wpm">12 wpm</output></label>
  <p class="note" id="fact"></p>
@@ -101,7 +107,15 @@ input[type=range]{flex:1;accent-color:var(--lamp)}
 
 <section id="compete" hidden>
  <div id="cSetup">
-  <p class="note">Three timed challenges with Danish sentences: read Morse, write Morse and listen to Morse. Fastest total time wins. The first hint costs 10 s, and each one after that costs 5 s more for the rest of the match.</p>
+  <p class="note" id="intro">Three timed challenges with Danish sentences: read Morse, write Morse and listen to Morse. Fastest total time wins. The first hint costs 10 s, and each one after that costs 5 s more for the rest of the match.</p>
+  <div class="row"><button id="p1" aria-pressed="true">1 player</button><button id="p2" aria-pressed="false">2 players</button><button id="pdm" aria-pressed="false">💀 Deathmatch (2+ players)</button></div>
+  <div class="row" id="names" hidden><input id="n1" maxlength="12" placeholder="Player 1" aria-label="Name of player 1" autocomplete="off"><input id="n2" maxlength="12" placeholder="Player 2" aria-label="Name of player 2" autocomplete="off"></div>
+  <div id="dmNames" hidden><div id="more"></div><div class="row"><button id="less">− Remove player</button><button id="add">+ Add player</button></div><p class="note" id="count"></p></div>
+  <p class="note" id="duoNote" hidden>Share one phone. Both players get the exact same task, one after the other, and take turns going first. Look away while the other plays.</p>
+  <div id="dmBox" hidden>
+   <p class="note">Share one phone. Everyone morses the same word, one letter at a time, and each round the word gets longer. Make too many mistakes in one round and you die. Everyone still alive finishes the round first. The last one standing wins. If all remaining players die in the same round, or several survive all 10 words, time decides, with 10 s added per mistake. No hints. Look away while the other plays.</p>
+   <label>You die at <select id="maxerr"></select></label>
+  </div>
   <div id="levels"></div>
   <label>Theme <select id="theme"></select></label>
   <p class="note" id="info"></p>
@@ -109,6 +123,7 @@ input[type=range]{flex:1;accent-color:var(--lamp)}
  </div>
  <div id="cRun" hidden>
   <p class="note" id="step"></p>
+  <div id="who" hidden></div>
   <div id="time">0.0 s</div>
   <div class="box" id="task"></div>
   <p class="note" id="help" aria-live="polite"></p>
@@ -120,6 +135,7 @@ input[type=range]{flex:1;accent-color:var(--lamp)}
  </div>
  <div id="cDone" hidden>
   <div class="box"><div class="big" id="total"></div><p class="note" id="rank" style="text-align:center"></p></div>
+  <div class="box" id="cmp" hidden></div>
   <div class="box" id="brag"></div>
   <div class="row"><a class="btn" id="sms">Send SMS</a><a class="btn" id="mail">Send email</a><button class="main" id="cbrag">Copy text</button></div>
   <p class="note" id="shareNote">If the SMS or email button does nothing, tap Copy text and paste it into your message.</p>
@@ -272,17 +288,20 @@ LV.forEach((l,i)=>{const b=document.createElement('button');b.textContent=l[0];b
 for(const [k,v] of Object.entries(S))$('theme').add(new Option(v.name+(k===season()?' (in season)':''),k));
 $('theme').value=season();info();
 function view(v){for(const i of ['cSetup','cRun','cDone'])$(i).hidden=i!==v;document.querySelector('nav').hidden=v==='cRun'}
-$('start').onclick=()=>{const th=$('theme').value,list=[...S[th].s[lv]].sort(()=>Math.random()-.5);C={th,list,i:0,res:[],used:0};view('cRun');ready()};
-function ready(){clearInterval(tick);stop();C.on=false;const t=TASK[C.i];C.text=C.list[C.i];C.pen=0;C.hints=0;C.errs=0;C.pos=0;C.buf='';hintLabel();
- $('step').textContent=`Challenge ${C.i+1} of 3: ${t[1]}`;$('help').textContent=t[3];$('time').textContent='0,0 s';$('task').textContent='The sentence appears when the clock starts.';
+$('start').onclick=()=>{const th=$('theme').value,list=dm?ladder($('theme').value):[...S[th].s[lv]].sort(()=>Math.random()-.5);const boxes=duo?[$('n1'),$('n2'),...(dm?$('more').children:[])]:[],seen=new Set();
+ const names=duo?boxes.map((e,i)=>{const n=e.value.trim()||`Player ${i+1}`;let x=n,k=2;while(seen.has(x))x=`${n} (${k++})`;seen.add(x);return x}):[''];
+ C={th,list,turn:0,players:names.map(name=>({name,res:[],used:0}))};if(dm){Object.assign(C,{dm,max:+$('maxerr').value,round:0});nextRound();view('cRun');return dmReady()}view('cRun');ready()};
+function ready(){clearInterval(tick);stop();C.on=false;const n=C.players.length;C.i=Math.floor(C.turn/n);C.p=C.players[n>1?(C.turn+C.i)%2:0];const t=TASK[C.i];C.text=C.list[C.i];C.pen=0;C.hints=0;C.errs=0;C.pos=0;C.buf='';hintLabel();
+ $('step').textContent=`Challenge ${C.i+1} of 3: ${t[1]}`;$('who').hidden=n<2;$('who').textContent=`${C.p.name}'s turn`;
+ $('go').textContent=n>1?`I am ${C.p.name}, start the clock`:'Start the clock';$('help').textContent=t[3];$('time').textContent='0,0 s';$('task').textContent='The sentence appears when the clock starts.';
  $('go').hidden=false;for(const i of ['ans','mbuf','pad','listen','hint'])$(i).hidden=true;$('ans').value=''}
 const elapsed=()=>performance.now()-C.t0+C.pen;
-const hintCost=()=>10+5*C.used;
+const hintCost=()=>10+5*C.p.used;
 const hintLabel=()=>$('hint').textContent=`Hint (+${hintCost()} s)`;
-function charge(){C.pen+=hintCost()*1000;C.hints++;C.used++;hintLabel()}
-$('go').onclick=()=>{C.on=true;C.t0=performance.now();const k=TASK[C.i][0];$('go').hidden=true;
+function charge(){C.pen+=hintCost()*1000;C.hints++;C.p.used++;hintLabel()}
+$('go').onclick=()=>{C.on=true;C.t0=performance.now();const k=C.dm?'write':TASK[C.i][0];$('go').hidden=true;
  tick=setInterval(()=>$('time').textContent=secs(elapsed()),100);
- if(k==='write'){$('mbuf').hidden=$('pad').hidden=$('hint').hidden=false;C.hinted=-1;audio();drawWrite()}
+ if(k==='write'){$('mbuf').hidden=$('pad').hidden=false;$('hint').hidden=!!C.dm;C.hinted=-1;audio();drawWrite()}
  else{$('ans').hidden=$('hint').hidden=false;$('listen').hidden=k!=='hear';
   if(k==='read')drawRead();else{$('task').textContent='🔊 Listen carefully.';playText()}
   $('ans').focus()}};
@@ -306,18 +325,104 @@ function drawWrite(){const t=$('task');t.textContent='';let n=0;for(const w of C
 document.querySelectorAll('#pad [data-s]').forEach(b=>b.onclick=()=>{if(!C.on||C.buf.length>6)return;C.buf+=b.dataset.s;$('mbuf').textContent=pretty(C.buf);one(b.dataset.s)});
 $('del').onclick=()=>{C.buf=C.buf.slice(0,-1);$('mbuf').textContent=pretty(C.buf)};
 $('okl').onclick=()=>{if(!C.on||!C.buf)return;const letters=C.text.replace(/ /g,'');
- if(C.buf===M[letters[C.pos]]){C.pos++;$('help').textContent='Correct.'}else{C.pen+=2000;C.errs++;$('help').textContent=`Not ${letters[C.pos]}. Try again (+2 s).`}
+ if(C.buf===M[letters[C.pos]]){C.pos++;$('help').textContent='Correct.'}else if(C.dm){C.pen+=10000;C.errs++;if(C.errs>=C.max)return dmFinish(true);$('help').textContent=`Not ${letters[C.pos]}. Mistake ${C.errs} of ${C.max} this round (+10 s).`}else{C.pen+=2000;C.errs++;$('help').textContent=`Not ${letters[C.pos]}. Try again (+2 s).`}
  C.buf='';if(C.pos===letters.length)return finish();drawWrite()};
-function finish(){C.on=false;clearInterval(tick);stop();C.res.push({ms:elapsed(),hints:C.hints,errs:C.errs});C.i++;$('ans').blur();
- if(C.i<3){const last=C.res[C.i-1].ms;ready();$('help').textContent=`Done in ${secs(last)}. Next: ${TASK[C.i][3]}`}else result()}
-function result(){const total=C.res.reduce((a,r)=>a+r.ms,0),old=readBest(),rec=!old||total<old;if(rec)try{localStorage.setItem(bestKey(),total)}catch{}
- const h=C.res.reduce((a,r)=>a+r.hints,0),e=C.res.reduce((a,r)=>a+r.errs,0);
+function finish(){if(C.dm)return dmFinish(false);C.on=false;clearInterval(tick);stop();const ms=elapsed(),done=C.p;done.res.push({ms,hints:C.hints,errs:C.errs});C.turn++;$('ans').blur();
+ if(C.turn>=3*C.players.length)return result();
+ ready();$('help').textContent=C.players.length>1?`${done.name} finished in ${secs(ms)}. Pass the phone to ${C.p.name}. ${TASK[C.i][3]}`:`Done in ${secs(ms)}. Next: ${TASK[C.i][3]}`}
+const sum=(p,k)=>p.res.reduce((a,r)=>a+r[k],0);
+const penalty=h=>h*10+5*h*(h-1)/2;
+const hintText=p=>{const h=sum(p,'hints');return `${h} (+${penalty(h)} s)`};
+const tenth=ms=>Math.round(ms/100);
+function share(msg,subject){$('brag').textContent=msg;$('sms').href='sms:?&body='+encodeURIComponent(msg);
+ $('mail').href='mailto:?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(msg);$('cbrag').textContent='Copy text';view('cDone')}
+const link=()=>location.protocol.startsWith('http')&&!/claude/.test(location.hostname)?[location.href.split('#')[0]]:[];
+const head=()=>`Niveau: ${LV[lv][1]} · Tema: ${S[C.th].name.split(' ')[1]}`;
+function result(){const duel=C.players.length>1;$('cmp').hidden=!duel;if(duel)return compare();
+ const me=C.players[0],total=sum(me,'ms'),old=readBest(),rec=!old||total<old;if(rec)try{localStorage.setItem(bestKey(),total)}catch{}
  $('total').textContent=secs(total);$('rank').textContent=rec?'New personal best!':`Your best is still ${secs(old)}.`;
- const msg=[`${S[C.th].name.split(' ')[0]} Jeg har klaret Morse Lamp på ${secs(total)}!`,`Niveau: ${LV[lv][1]} · Tema: ${S[C.th].name.split(' ')[1]}`,
-  ...C.res.map((r,i)=>`${TASK[i][2]}: ${secs(r.ms)}`),`Hints: ${h} (+${h*10+5*h*(h-1)/2} s) · Fejl: ${e}`,'Kan du slå mig? 😎',...(location.protocol.startsWith('http')?[location.href.split('#')[0]]:[])].join('\n');
- $('brag').textContent=msg;$('sms').href='sms:?&body='+encodeURIComponent(msg);
- $('mail').href='mailto:?subject='+encodeURIComponent('Kan du slå min tid i morse?')+'&body='+encodeURIComponent(msg);
- $('cbrag').textContent='Copy text';view('cDone')}
+ share([`${S[C.th].name.split(' ')[0]} Jeg har klaret Morse Lamp på ${secs(total)}!`,head(),...me.res.map((r,i)=>`${TASK[i][2]}: ${secs(r.ms)}`),
+  `Hints: ${hintText(me)} · Fejl: ${sum(me,'errs')}`,'Kan du slå mig? 😎',...link()].join('\n'),'Kan du slå min tid i morse?')}
+function compare(){const [x,y]=C.players,tx=sum(x,'ms'),ty=sum(y,'ms'),tie=tenth(tx)===tenth(ty),w=tx<ty?x:y,l=tx<ty?y:x,gap=secs(Math.abs(tx-ty));
+ $('total').textContent=tie?'It\'s a tie!':`🏆 ${w.name}`;$('rank').textContent=tie?`Both finished in ${secs(tx)}.`:`Wins by ${gap}.`;
+ const table=document.createElement('table');
+ const row=(cells,best,tag='td')=>{const tr=table.insertRow();cells.forEach((c,i)=>{const e=document.createElement(tag);e.textContent=c;if(i===best)e.className='win';tr.append(e)})};
+ const faster=(a,b)=>tenth(a)===tenth(b)?-1:a<b?1:2;
+ row(['',x.name,y.name],-1,'th');
+ x.res.forEach((r,i)=>row([TASK[i][1],secs(r.ms),secs(y.res[i].ms)],faster(r.ms,y.res[i].ms)));
+ row(['Total',secs(tx),secs(ty)],faster(tx,ty));
+ row(['Hints',hintText(x),hintText(y)],-1);
+ row(['Wrong letters',sum(x,'errs'),sum(y,'errs')],-1);
+ $('cmp').replaceChildren(table);
+ share([`${S[C.th].name.split(' ')[0]} Morse Lamp duel: ${x.name} mod ${y.name}`,head(),
+  ...x.res.map((r,i)=>`${TASK[i][2]}: ${x.name} ${secs(r.ms)} · ${y.name} ${secs(y.res[i].ms)}`),
+  `I alt: ${x.name} ${secs(tx)} · ${y.name} ${secs(ty)}`,`Hints: ${x.name} ${hintText(x)} · ${y.name} ${hintText(y)}`,
+  tie?'Det blev uafgjort! 🤝':`🏆 ${w.name} slog ${l.name} med ${gap}!`,...link()].join('\n'),'Resultat af vores morse-duel')}
+/* 2 player deathmatch */
+const W={
+jul:'JUL GAVE NISSE KLEJNE JULETRÆ PEBERNØD SNESTORM JULEAFTEN BRUNKAGER ÆBLESKIVER RISALAMANDE JULEKALENDER PEBERKAGEHUS JULEHJERTEFLET ADVENTSKRANSEN JULEFROKOSTBORD JULEMANDSKOSTUME JULETRÆSPYNTNING',
+nytaar:'ÅR HOP KAGE KRUDT MIDNAT NYTÅRET KONFETTI CHAMPAGNE BORDBOMBE KRANSEKAGE FYRVÆRKERI SERPENTINER NYTÅRSFORSÆT STJERNEKASTER DRONNINGERUNDE RÅDHUSKLOKKERNE SIKKERHEDSBRILLER',
+fastelavn:'ÆG KAT SLIK TØNDE GLASUR KOSTUME APPELSIN PRINSESSE KATTEKONGE KATTEKILLING TØNDESLAGNING KATTEDRONNING SØRØVERKAPTAJN FASTELAVNSBOLLE FASTELAVNSSØNDAG',
+paaske:'ÆG LAM HARE PÅSKE NARCIS KYLLING ANEMONER GÆKKEBREV VINTERGÆK LAMMEKØLLE SKÆRTORSDAG PÅSKEFROKOST CHOKOLADEHARE VINTERGÆKKEBUKET CHOKOLADEÆGGEJAGT PÅSKESØNDAGSMORGEN',
+sommer:'IS SOL TELT FERIE STRAND JORDBÆR KOLDSKÅL VANDMELON SOLBADNING CAMPINGVOGN SANKTHANSBÅL KAMMERJUNKERE SOMMERFUGLENET STRANDPROMENADE SOMMERFERIEREJSE',
+efteraar:'RÅ LØV REGN STORM TÆPPER PARAPLY KASTANJE BLÆSEVEJR STEARINLYS KANTARELLER GUMMISTØVLER EFTERÅRSFERIE KASTANJEMANDEN EFTERÅRSSTORMEN EFTERÅRSSTEMNING',
+halloween:'UH GYS HEKS SPIND VAMPYR GRÆSKAR EDDERKOP FLAGERMUS VARULVEHYL MIDNATSTIME GRÆSKARLYGTE SKELETDANSERE SPØGELSESHUSET EDDERKOPPESPIND FLAGERMUSEVINGER'
+};
+const ROUNDS=10;
+/* Ten words from the theme, each strictly longer than the one before */
+function ladder(th){const all=W[th].split(' '),len=[...new Set(all.map(w=>w.length))].sort((a,b)=>a-b);
+ return Array.from({length:ROUNDS},(_,i)=>{const n=len[Math.round(i*(len.length-1)/(ROUNDS-1))],p=all.filter(w=>w.length===n);return p[Math.random()*p.length|0]})}
+function nextRound(){const alive=C.players.filter(p=>p.out===undefined),k=C.round%alive.length;C.queue=[...alive.slice(k),...alive.slice(0,k)]}
+function dmReady(){clearInterval(tick);stop();C.on=false;C.i=C.round;C.p=C.queue[0];C.text=C.list[C.i];C.pen=0;C.hints=0;C.errs=0;C.pos=0;C.buf='';
+ const left=C.players.filter(p=>p.out===undefined).length;
+ $('step').textContent=`Deathmatch round ${C.i+1} of ${ROUNDS} · ${C.text.length} letters · ${left} players alive`;$('who').hidden=false;$('who').textContent=`${C.p.name}'s turn`;
+ $('time').textContent='0,0 s';$('task').textContent='The word appears when the clock starts.';$('go').textContent=`I am ${C.p.name}, start the clock`;$('go').hidden=false;
+ for(const i of ['ans','mbuf','pad','listen','hint'])$(i).hidden=true;
+ $('help').textContent=`Enter one letter at a time and confirm it. Mistake number ${C.max} in a round means death.`}
+/* Everyone still alive plays the whole round before anyone is eliminated */
+function dmFinish(dead){C.on=false;clearInterval(tick);stop();const done=C.p,word=C.text,ms=elapsed();done.res.push({ms,errs:C.errs,dead,pos:C.pos});C.queue.shift();
+ let news=dead?`💀 ${done.name} fell on ${word}.`:`${done.name} survived ${word} in ${secs(ms)}.`;
+ if(!C.queue.length){const playing=C.players.filter(p=>p.out===undefined),fallen=playing.filter(p=>p.res[C.round].dead);
+  fallen.forEach(p=>p.out=C.round);const left=playing.length-fallen.length;
+  if(left<2||C.round===ROUNDS-1)return dmResult(left);
+  if(fallen.length)news+=` Out after this round: ${fallen.map(p=>p.name).join(', ')}.`;
+  C.round++;nextRound()}
+ dmReady();$('help').textContent=`${news} Pass the phone to ${C.p.name}.`}
+/* Time over the rounds a player survived. The fatal round is left out, so failing fast never pays. */
+const lived=p=>p.res.reduce((a,r)=>a+(r.dead?0:r.ms),0);
+const fatal=p=>p.res[p.res.length-1];
+function byRank(a,b){const oa=a.out??ROUNDS,ob=b.out??ROUNDS;if(oa!==ob)return ob-oa;
+ const t=tenth(lived(a))-tenth(lived(b));if(t||a.out===undefined)return t;
+ return fatal(b).pos-fatal(a).pos||tenth(fatal(a).ms)-tenth(fatal(b).ms)}
+function dmResult(left){const rank=[...C.players].sort(byRank),w=rank[0],top=rank.filter(p=>!byRank(w,p)),tie=top.length>1,word=C.text,round=C.round+1;
+ const names=top.map(p=>p.name).join(' & ');
+ const gap=()=>secs(lived(rank[1])-lived(w));
+ let why,dk;
+ if(left===1){why=`Last one standing after round ${round} on ${word}.`;dk=`${w.name} var den sidste overlevende efter runde ${round} (${word}).`}
+ else if(left===0){const rival=rank[1],byTime=tenth(lived(w))!==tenth(lived(rival));
+  why=`Everyone left died in round ${round} on ${word}. `+(tie?'Nothing separates the leaders.':byTime?'Decided on time over the earlier rounds.':'Earlier times were level, so progress on the last word decided, then speed.');
+  dk=`Alle tilbageværende døde i runde ${round} (${word}).`}
+ else{why=tie?`${left} players survived all ${ROUNDS} words.`:`${left} players survived all ${ROUNDS} words. Fastest by ${gap()}.`;dk=`${left} spillere overlevede alle ${ROUNDS} ord. Tiden afgjorde det.`}
+ $('total').textContent=tie?'It\'s a tie!':`🏆 ${w.name}`;$('rank').textContent=tie?`${names}. ${why}`:why;
+ const place=p=>rank.findIndex(q=>!byRank(q,p))+1;
+ const table=document.createElement('table');table.className='dm';
+ const row=(cells,best,tag='td')=>{const tr=table.insertRow();cells.forEach(c=>{const e=document.createElement(tag);e.textContent=c;if(best)e.className='win';tr.append(e)})};
+ row(['Player','Out','Time','✗'],false,'th');
+ for(const p of rank)row([`${place(p)}. ${p.name}`,p.out===undefined?'Alive':`💀 R${p.out+1}`,secs(lived(p)),sum(p,'errs')],place(p)===1);
+ const note=document.createElement('p');note.className='note';note.textContent=`Time covers survived rounds and includes 10 s per mistake. Words: ${C.list.slice(0,round).join(', ')}.`;
+ $('cmp').replaceChildren(table,note);$('cmp').hidden=false;
+ share([`💀 Morse Lamp deathmatch med ${C.players.length} spillere`,`Tema: ${S[C.th].name.split(' ')[1]} · Dødelig fejl: nr. ${C.max} i samme runde`,dk,
+  ...rank.map(p=>`${place(p)}. ${p.name}: ${p.out===undefined?'overlevede':`død i runde ${p.out+1}`} · ${secs(lived(p))} · ${sum(p,'errs')} fejl`),
+  tie?`Det blev uafgjort mellem ${names}! 🤝`:`🏆 ${w.name} vandt!`,...link()].join('\n'),'Resultat af vores morse-deathmatch')}
+function addName(){const e=document.createElement('input'),n=$('more').children.length+3;e.id=`n${n}`;e.maxLength=12;e.placeholder=`Player ${n}`;e.autocomplete='off';e.setAttribute('aria-label',`Name of player ${n}`);$('more').append(e);count()}
+function count(){const n=$('more').children.length+2;$('count').textContent=`${n} players`;$('less').disabled=n===2}
+$('add').onclick=addName;$('less').onclick=()=>{$('more').lastElementChild?.remove();count()};count();
+for(let i=1;i<=10;i++)$('maxerr').add(new Option(i===1?'1 mistake (sudden death)':`${i} mistakes`,i));
+$('maxerr').value=3;
+let duo=false,dm=false;
+function setMode(m){duo=m!=='p1';dm=m==='pdm';for(const i of ['p1','p2','pdm'])$(i).setAttribute('aria-pressed',i===m);
+ $('names').hidden=!duo;$('duoNote').hidden=m!=='p2';for(const i of ['intro','levels','info'])$(i).hidden=dm;$('dmBox').hidden=$('dmNames').hidden=!dm}
+for(const i of ['p1','p2','pdm'])$(i).onclick=()=>setMode(i);
 $('cbrag').onclick=()=>{const fail=()=>{getSelection().selectAllChildren($('brag'));$('cbrag').textContent='Selected, now copy'};
  navigator.clipboard?navigator.clipboard.writeText($('brag').textContent).then(()=>$('cbrag').textContent='Copied',fail):fail()};
 function leave(){clearInterval(tick);if(C)C.on=false;stop();view('cSetup');info()}
