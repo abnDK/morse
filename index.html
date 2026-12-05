@@ -71,7 +71,9 @@ input[type=range]{flex:1;accent-color:var(--lamp)}
 <nav><button data-t="translate" aria-pressed="true">Translate</button><button data-t="tap">Tap</button><button data-t="game">Game</button><button data-t="chart">Chart</button><button data-t="compete">🏆 Compete</button></nav>
 
 <section id="translate">
- <div id="out" class="box" aria-label="Morse code"></div>
+ <div class="row"><button id="toMorse" aria-pressed="true">Text → Morse</button><button id="toText" aria-pressed="false">Morse → Text</button></div>
+ <div id="out" class="box" aria-label="Translation"></div>
+ <div id="plain" class="box" aria-live="polite" style="font:800 1.4rem var(--display);white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all" hidden></div>
  <textarea id="in" rows="3" aria-label="Your message" placeholder="Type your message here">Hello world</textarea>
  <div class="row"><button class="main" id="play">▶ Play</button><button id="copy">Copy Morse</button><button id="clear">Clear</button></div>
  <label>Speed <input id="speed" type="range" min="5" max="25" value="12"><output id="wpm">12 wpm</output></label>
@@ -138,20 +140,36 @@ function stop(){run++;signal(false);$('play').textContent='▶ Play';document.qu
 async function send(code,id){for(const s of code){if(id!==run)return;signal(true);await wait(unit()*(s==='-'?3:1));if(id!==run)return;signal(false);await wait(unit())}}
 function one(code){stop();audio();send(code,run)}
 
-function render(){stop();const o=$('out');o.textContent='';const t=$('in').value;
- if(!t){o.innerHTML='<p class="note">Your Morse code appears here.</p>';return}
- for(const c of t.trim().replace(/\s+/g,' ')){if(c===' '){const g=document.createElement('i');g.className='gap';g.textContent='space';o.append(g);continue}
-  const u=c.toUpperCase(),code=M[u],d=document.createElement('div');d.className='ch';d.dataset.code=code||'';
-  const b=document.createElement('b'),s=document.createElement('span');b.textContent=u;s.textContent=code?pretty(code):'no code';d.append(b,s);d.onclick=()=>code&&one(code);o.append(d)}}
+let reverse=false;
+const encode=t=>t.trim().toUpperCase().split(/\s+/).map(w=>[...w].map(c=>M[c]).filter(Boolean).join(' ')).filter(Boolean).join(' / ');
+/* Accepts the copied format, plus the look-alike characters phone keyboards substitute */
+const tidy=t=>t.replace(/…/g,'...').replace(/—/g,'--').replace(/[–−‐‑]/g,'-').replace(/_/g,'-').replace(/[•·∙●*]/g,'.').replace(/\u2009/g,'');
+const words=t=>tidy(t).split(/[\/|\n]+| {3,}/).map(w=>w.trim().split(/\s+/).filter(Boolean)).filter(w=>w.length);
+const decode=t=>words(t).map(w=>w.map(c=>R[c]||'?').join('')).join(' ');
+function items(t){if(!reverse)return [...t.trim().replace(/\s+/g,' ')].map(c=>c===' '?null:[c.toUpperCase(),M[c.toUpperCase()]]);
+ return words(t).flatMap((w,i)=>[...(i?[null]:[]),...w.map(c=>[R[c]||'?',R[c]?c:undefined])])}
+function render(){stop();const o=$('out');o.textContent='';const list=items($('in').value);
+ $('plain').hidden=!reverse||!list.length;$('plain').textContent=reverse?decode($('in').value):'';
+ if(!list.length){o.innerHTML=`<p class="note">Your ${reverse?'letters appear':'Morse code appears'} here.</p>`;return}
+ for(const it of list){if(!it){const g=document.createElement('i');g.className='gap';g.textContent='space';o.append(g);continue}
+  const [u,code]=it,d=document.createElement('div');d.className='ch';d.dataset.code=code||'';
+  const b=document.createElement('b'),s=document.createElement('span');b.textContent=u;s.textContent=code?pretty(code):reverse?'unknown':'no code';d.append(b,s);d.onclick=()=>code&&one(code);o.append(d)}}
+const copyLabel=()=>reverse?'Copy letters':'Copy Morse';
+function direction(r){if(r===reverse)return;const v=$('in').value;$('in').value=r?encode(v):decode(v);reverse=r;
+ $('toMorse').setAttribute('aria-pressed',!r);$('toText').setAttribute('aria-pressed',r);
+ $('in').placeholder=r?'Paste Morse, e.g. .... . .--- / -- . -..':'Type your message here';
+ for(const [k,x] of [['autocorrect','off'],['autocapitalize','off'],['spellcheck','false']])r?$('in').setAttribute(k,x):$('in').removeAttribute(k);
+ $('copy').textContent=copyLabel();render()}
+$('toMorse').onclick=()=>direction(false);$('toText').onclick=()=>direction(true);
 $('in').oninput=render;
 $('clear').onclick=()=>{$('in').value='';render()};
 $('play').onclick=async()=>{if($('play').textContent!=='▶ Play')return stop();stop();audio();const id=run;$('play').textContent='■ Stop';
  for(const e of [...$('out').children]){if(id!==run)return;if(e.className==='gap'){await wait(unit()*4);continue}if(!e.dataset.code)continue;
   e.classList.add('now');e.scrollIntoView({block:'nearest'});await send(e.dataset.code,id);await wait(unit()*2);e.classList.remove('now')}
  if(id===run)stop()};
-$('copy').onclick=()=>{const t=$('in').value.trim().toUpperCase().split(/\s+/).map(w=>[...w].map(c=>M[c]).filter(Boolean).join(' ')).join(' / ');
- const done=x=>{$('copy').textContent=x;setTimeout(()=>$('copy').textContent='Copy Morse',1500)};
- const fail=()=>{$('fact').textContent=t;getSelection().selectAllChildren($('fact'));done('Select below')};
+$('copy').onclick=()=>{const v=$('in').value,t=reverse?decode(v):encode(v);
+ const done=x=>{$('copy').textContent=x;setTimeout(()=>$('copy').textContent=copyLabel(),1500)};
+ const fail=()=>{const el=$(reverse?'plain':'fact');if(!reverse)el.textContent=t;getSelection().selectAllChildren(el);done('Select and copy')};
  navigator.clipboard?navigator.clipboard.writeText(t).then(()=>done('Copied'),fail):fail()};
 $('speed').oninput=()=>$('wpm').textContent=$('speed').value+' wpm';
 const facts=['E is a single dot because it is the most common letter in English.','SOS was chosen because ··· ––– ··· is easy to recognise. It does not stand for words.','A dash lasts as long as three dots.','The gap between words lasts as long as seven dots.','Æ, Ø and Å have their own codes. Try typing them.','Tap any letter tile to hear it on its own.'];
