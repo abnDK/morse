@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Morse Lamp</title>
+<title>Mormors Morse Maskine</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;600&family=DM+Mono:wght@500&display=swap">
 <style>
@@ -73,7 +73,7 @@ input[type=range]{flex:1;accent-color:var(--lamp)}
 <body>
 <noscript><p>JavaScript is off here. Open this page in a web browser.</p></noscript>
 <main>
-<header><div id="lamp" aria-hidden="true"></div><div><h1>Morse Lamp</h1><p>Type it, hear it, tap it, learn it.</p></div></header>
+<header><div id="lamp" aria-hidden="true"></div><div><h1>Mormors Morse Maskine</h1><p>Type it, hear it, tap it, learn it.</p></div></header>
 <nav><button data-t="translate" aria-pressed="true">Translate</button><button data-t="tap">Tap</button><button data-t="game">Game</button><button data-t="chart">Chart</button><button data-t="compete">🏆 Compete</button></nav>
 
 <section id="translate">
@@ -341,7 +341,7 @@ const head=()=>`Niveau: ${LV[lv][1]} · Tema: ${S[C.th].name.split(' ')[1]}`;
 function result(){const duel=C.players.length>1;$('cmp').hidden=!duel;if(duel)return compare();
  const me=C.players[0],total=sum(me,'ms'),old=readBest(),rec=!old||total<old;if(rec)try{localStorage.setItem(bestKey(),total)}catch{}
  $('total').textContent=secs(total);$('rank').textContent=rec?'New personal best!':`Your best is still ${secs(old)}.`;
- share([`${S[C.th].name.split(' ')[0]} Jeg har klaret Morse Lamp på ${secs(total)}!`,head(),...me.res.map((r,i)=>`${TASK[i][2]}: ${secs(r.ms)}`),
+ share([`${S[C.th].name.split(' ')[0]} Jeg har klaret Mormors Morse Maskine på ${secs(total)}!`,head(),...me.res.map((r,i)=>`${TASK[i][2]}: ${secs(r.ms)}`),
   `Hints: ${hintText(me)} · Fejl: ${sum(me,'errs')}`,'Kan du slå mig? 😎',...link()].join('\n'),'Kan du slå min tid i morse?')}
 function compare(){const [x,y]=C.players,tx=sum(x,'ms'),ty=sum(y,'ms'),tie=tenth(tx)===tenth(ty),w=tx<ty?x:y,l=tx<ty?y:x,gap=secs(Math.abs(tx-ty));
  $('total').textContent=tie?'It\'s a tie!':`🏆 ${w.name}`;$('rank').textContent=tie?`Both finished in ${secs(tx)}.`:`Wins by ${gap}.`;
@@ -354,7 +354,7 @@ function compare(){const [x,y]=C.players,tx=sum(x,'ms'),ty=sum(y,'ms'),tie=tenth
  row(['Hints',hintText(x),hintText(y)],-1);
  row(['Wrong letters',sum(x,'errs'),sum(y,'errs')],-1);
  $('cmp').replaceChildren(table);
- share([`${S[C.th].name.split(' ')[0]} Morse Lamp duel: ${x.name} mod ${y.name}`,head(),
+ share([`${S[C.th].name.split(' ')[0]} Mormors Morse Maskine duel: ${x.name} mod ${y.name}`,head(),
   ...x.res.map((r,i)=>`${TASK[i][2]}: ${x.name} ${secs(r.ms)} · ${y.name} ${secs(y.res[i].ms)}`),
   `I alt: ${x.name} ${secs(tx)} · ${y.name} ${secs(ty)}`,`Hints: ${x.name} ${hintText(x)} · ${y.name} ${hintText(y)}`,
   tie?'Det blev uafgjort! 🤝':`🏆 ${w.name} slog ${l.name} med ${gap}!`,...link()].join('\n'),'Resultat af vores morse-duel')}
@@ -411,7 +411,7 @@ function dmResult(left){const rank=[...C.players].sort(byRank),w=rank[0],top=ran
  for(const p of rank)row([`${place(p)}. ${p.name}`,p.out===undefined?'Alive':`💀 R${p.out+1}`,secs(lived(p)),sum(p,'errs')],place(p)===1);
  const note=document.createElement('p');note.className='note';note.textContent=`Time covers survived rounds and includes 10 s per mistake. Words: ${C.list.slice(0,round).join(', ')}.`;
  $('cmp').replaceChildren(table,note);$('cmp').hidden=false;
- share([`💀 Morse Lamp deathmatch med ${C.players.length} spillere`,`Tema: ${S[C.th].name.split(' ')[1]} · Dødelig fejl: nr. ${C.max} i samme runde`,dk,
+ share([`💀 Mormors Morse Maskine deathmatch med ${C.players.length} spillere`,`Tema: ${S[C.th].name.split(' ')[1]} · Dødelig fejl: nr. ${C.max} i samme runde`,dk,
   ...rank.map(p=>`${place(p)}. ${p.name}: ${p.out===undefined?'overlevede':`død i runde ${p.out+1}`} · ${secs(lived(p))} · ${sum(p,'errs')} fejl`),
   tie?`Det blev uafgjort mellem ${names}! 🤝`:`🏆 ${w.name} vandt!`,...link()].join('\n'),'Resultat af vores morse-deathmatch')}
 function addName(){const e=document.createElement('input'),n=$('more').children.length+3;e.id=`n${n}`;e.maxLength=12;e.placeholder=`Player ${n}`;e.autocomplete='off';e.setAttribute('aria-label',`Name of player ${n}`);$('more').append(e);count()}
